@@ -1,3 +1,5 @@
+#pragma once
+
 #include <cctype>
 
 #define DECLARE_ADD_NAMED_ARG(v_tp, types_v_tp, checker_ptr, checker_ret_tp) \
@@ -70,9 +72,9 @@ struct ArgumentParser {
     char* help = nullptr;
     size_t flags_num = 0, named_args_num = 0, pos_args_num = 0;
     size_t flags_arr_len = 0, named_args_arr_len = 0, pos_args_arr_len = 0;
-    Flag* flags;
-    NamedArg* named_args;
-    PosArg* pos_args;      
+    Flag* flags = nullptr;
+    NamedArg* named_args = nullptr;
+    PosArg* pos_args = nullptr;      
 };
 
 np::ArgumentParser CreateParser(char* help = "Default name", const size_t MaxArgLen = np::kMaxArgLen);
@@ -91,13 +93,13 @@ bool GetRepeated(ArgumentParser& parser, const char* name, int num, void* value)
 
 void AddFlag(np::ArgumentParser& parser, const char* short_flag, const char* long_flag, bool* flag_ptr, const char* name, bool flag_default = false);       
 
-DECLARE_ADD_NAMED_ARG(int* value, kInt, bool (*checker)(const int&), kInt);
-DECLARE_ADD_NAMED_ARG(float* value, kFloat, bool (*checker)(const float&), kFloat);
-DECLARE_ADD_NAMED_ARG(char (*value)[], kChr, bool (*checker)(const char* const&), kChr);
+DECLARE_ADD_NAMED_ARG(int* value, kInt, bool (*checker)(const int&), kInt)
+DECLARE_ADD_NAMED_ARG(float* value, kFloat, bool (*checker)(const float&), kFloat)
+DECLARE_ADD_NAMED_ARG(char (*value)[kMaxArgLen], kChr, bool (*checker)(const char* const&), kChr)
 
-DECLARE_ADD_POS_ARG(int* value, kInt, bool (*checker)(const int&), kInt);
-DECLARE_ADD_POS_ARG(float* value, kFloat, bool (*checker)(const float&), kFloat);
-DECLARE_ADD_POS_ARG(char (*value)[], kChr, bool (*checker)(const char* const&), kChr);
+DECLARE_ADD_POS_ARG(int* value, kInt, bool (*checker)(const int&), kInt)
+DECLARE_ADD_POS_ARG(float* value, kFloat, bool (*checker)(const float&), kFloat)
+DECLARE_ADD_POS_ARG(char (*value)[kMaxArgLen], kChr, bool (*checker)(const char* const&), kChr)
 
 
 }
