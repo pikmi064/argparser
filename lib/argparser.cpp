@@ -180,8 +180,6 @@ void FreeParser(np::ArgumentParser& parser) {
         delete parser.named_args[i].long_flag;
         delete parser.named_args[i].name;
         delete parser.named_args[i].description;
-        delete parser.named_args[i].repeated;
-
         for (std::size_t j = 0; j < parser.named_args[i].repeated_num; j++) {
             delete parser.named_args[i].repeated[j];
         }
@@ -191,7 +189,6 @@ void FreeParser(np::ArgumentParser& parser) {
     for (std::size_t i = 0; i < parser.pos_args_num; i++) {
         delete parser.pos_args[i].name;
         delete parser.pos_args[i].description;
-
         for (std::size_t j = 0; j < parser.pos_args[i].repeated_num; j++) {
             delete parser.pos_args[i].repeated[j];
         }
