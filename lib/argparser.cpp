@@ -8,22 +8,18 @@ namespace nargparse {
 
 namespace np = nargparse;
 
-#define ADD_NAMED_ARG(v_tp, types_v_tp, checker_ptr, checker_ret_tp)     \
+#define ADD_NAMED_ARG(v_tp, checker_ptr, checker_ret_tp)                 \
     void AddArgument(np::ArgumentParser& parser, const char* short_flag, \
                      const char* long_flag, v_tp, const char* name,      \
                      np::ArgsOptions type, checker_ptr,                  \
                      const char* description) {                          \
-        if (np::Types::types_v_tp != np::Types::checker_ret_tp) {        \
-            std::cerr << "Тип аргумента и тип предиката не совпадают.";  \
-            exit(1);                                                     \
-        }                                                                \
         np::NamedArg new_arg;                                            \
         if (short_flag != nullptr)                                       \
             np::CopyToHeap(new_arg.short_flag, short_flag);              \
         if (long_flag != nullptr)                                        \
             np::CopyToHeap(new_arg.long_flag, long_flag);                \
         if (short_flag != nullptr || long_flag != nullptr) {             \
-            new_arg.value_type = np::Types::types_v_tp;                  \
+            new_arg.value_type = np::Types::checker_ret_tp;              \
             new_arg.value =                                              \
                 const_cast<void*>(static_cast<const void*>(value));      \
             np::CopyToHeap(new_arg.name, name);                          \
@@ -37,16 +33,13 @@ namespace np = nargparse;
                  parser.named_args_num, new_arg);                        \
     }
 
-#define ADD_POS_ARG(v_tp, types_v_tp, checker_ptr, checker_ret_tp)          \
+#define ADD_POS_ARG(v_tp, checker_ptr, checker_ret_tp)                      \
     void AddArgument(np::ArgumentParser& parser, v_tp, const char* name,    \
                      np::ArgsOptions type, checker_ptr,                     \
                      const char* description) {                             \
-        if (np::Types::types_v_tp != np::Types::checker_ret_tp) {           \
-            std::cerr << "Тип аргумента и тип предиката не совпадают.";     \
-            exit(1);                                                        \
-        }                                                                   \
+                                                                            \
         np::PosArg new_arg;                                                 \
-        new_arg.value_type = np::Types::types_v_tp;                         \
+        new_arg.value_type = np::Types::checker_ret_tp;                     \
         new_arg.value = const_cast<void*>(static_cast<const void*>(value)); \
         np::CopyToHeap(new_arg.name, name);                                 \
         new_arg.type = type;                                                \
@@ -137,15 +130,13 @@ void PushBack(PosArg*& arr, std::size_t& arr_ln, std::size_t& el_num, PosArg new
     el_num += 1;
 }
 
-ADD_NAMED_ARG(int* value, kInt, bool (*checker)(const int&), kInt)
-ADD_NAMED_ARG(float* value, kFloat, bool (*checker)(const float&), kFloat)
-ADD_NAMED_ARG(char (*value)[kMaxArgLen], kChr,
-              bool (*checker)(const char* const&), kChr)
+ADD_NAMED_ARG(int* value, bool (*checker)(const int&), kInt)
+ADD_NAMED_ARG(float* value, bool (*checker)(const float&), kFloat)
+ADD_NAMED_ARG(char (*value)[kMaxArgLen], bool (*checker)(const char* const&), kChr)
 
-ADD_POS_ARG(int* value, kInt, bool (*checker)(const int&), kInt)
-ADD_POS_ARG(float* value, kFloat, bool (*checker)(const float&), kFloat)
-ADD_POS_ARG(char (*value)[kMaxArgLen], kChr,
-            bool (*checker)(const char* const&), kChr)
+ADD_POS_ARG(int* value, bool (*checker)(const int&), kInt)
+ADD_POS_ARG(float* value, bool (*checker)(const float&), kFloat)
+ADD_POS_ARG(char (*value)[kMaxArgLen], bool (*checker)(const char* const&), kChr)
 
 void AddFlag(np::ArgumentParser& parser, const char* short_flag,
              const char* long_flag, bool* flag_ptr, const char* name,
@@ -168,35 +159,35 @@ np::ArgumentParser CreateParser(const char* help, const std::size_t MaxArgLen) {
 }
 
 void FreeNamedArg(np::NamedArg named_arg) {
-    if (named_arg.short_flag != nullptr) delete[] named_arg.short_flag;
-    if (named_arg.long_flag != nullptr) delete[] named_arg.long_flag;
-    if (named_arg.name != nullptr) delete[] named_arg.name;
-    if (named_arg.description != nullptr) delete[] named_arg.description;
+    delete[] named_arg.short_flag;
+    delete[] named_arg.long_flag;
+    delete[] named_arg.name;
+    delete[] named_arg.description;
     for (std::size_t j = 0; j < named_arg.repeated_num; j++) {
         delete[] named_arg.repeated[j];
     }
-    if (named_arg.repeated != nullptr) delete[] named_arg.repeated;
+    delete[] named_arg.repeated;
 }
 
 void FreePosArg(np::PosArg pos_arg) {
-    if (pos_arg.name != nullptr) delete[] pos_arg.name;
-    if (pos_arg.description != nullptr) delete[] pos_arg.description;
+    delete[] pos_arg.name;
+    delete[] pos_arg.description;
     for (std::size_t j = 0; j < pos_arg.repeated_num; j++) {
         delete[] pos_arg.repeated[j];
     }
-    if (pos_arg.repeated != nullptr) delete[] pos_arg.repeated;
+    delete[] pos_arg.repeated;
 } 
 
 void FreeFlag(np::Flag flag) {
-    if (flag.short_flag != nullptr) delete[] flag.short_flag;
-    if (flag.long_flag!= nullptr) delete[] flag.long_flag;
-    if (flag.name != nullptr) delete[] flag.name;
+    delete[] flag.short_flag;
+    delete[] flag.long_flag;
+    delete[] flag.name;
 }
 
 void FreeParser(np::ArgumentParser& parser) {
     
-    if (parser.name != nullptr) {delete[] parser.name;}
-    if (parser.help != nullptr) {delete[] parser.help;}
+    delete[] parser.name;
+    delete[] parser.help;
 
     for (std::size_t i = 0; i < parser.flags_num; i++) {
         FreeFlag(parser.flags[i]);
@@ -210,9 +201,9 @@ void FreeParser(np::ArgumentParser& parser) {
         FreePosArg(parser.pos_args[i]);
     }
 
-    if (parser.flags != nullptr) delete[] parser.flags;
-    if (parser.named_args != nullptr) delete[] parser.named_args;
-    if (parser.pos_args != nullptr) delete[] parser.pos_args;
+    delete[] parser.flags;
+    delete[] parser.named_args;
+    delete[] parser.pos_args;
 
     parser.flags = nullptr;
     parser.named_args = nullptr;

@@ -2,14 +2,14 @@
 
 #include <cstddef>
 
-#define DECLARE_ADD_NAMED_ARG(v_tp, types_v_tp, checker_ptr, checker_ret_tp) \
+#define DECLARE_ADD_NAMED_ARG(v_tp, checker_ptr) \
     void AddArgument(np::ArgumentParser& parser, const char* short_flag,     \
                      const char* long_flag, v_tp, const char* name,          \
                      np::ArgsOptions type = np::kNargsRequired,              \
                      checker_ptr = nullptr,                                  \
                      const char* description = nullptr);
 
-#define DECLARE_ADD_POS_ARG(v_tp, types_v_tp, checker_ptr, checker_ret_tp) \
+#define DECLARE_ADD_POS_ARG(v_tp, checker_ptr) \
     void AddArgument(np::ArgumentParser& parser, v_tp, const char* name,   \
                      np::ArgsOptions type = np::kNargsRequired,            \
                      checker_ptr = nullptr,                                \
@@ -99,15 +99,12 @@ void AddFlag(np::ArgumentParser& parser, const char* short_flag,
              const char* long_flag, bool* flag_ptr, const char* name,
              bool flag_default = false);
 
-DECLARE_ADD_NAMED_ARG(int* value, kInt, bool (*checker)(const int&), kInt)
-DECLARE_ADD_NAMED_ARG(float* value, kFloat, bool (*checker)(const float&),
-                      kFloat)
-DECLARE_ADD_NAMED_ARG(char (*value)[kMaxArgLen], kChr,
-                      bool (*checker)(const char* const&), kChr)
+DECLARE_ADD_NAMED_ARG(int* value, bool (*checker)(const int&))
+DECLARE_ADD_NAMED_ARG(float* value, bool (*checker)(const float&))
+DECLARE_ADD_NAMED_ARG(char (*value)[kMaxArgLen], bool (*checker)(const char* const&))
 
-DECLARE_ADD_POS_ARG(int* value, kInt, bool (*checker)(const int&), kInt)
-DECLARE_ADD_POS_ARG(float* value, kFloat, bool (*checker)(const float&), kFloat)
-DECLARE_ADD_POS_ARG(char (*value)[kMaxArgLen], kChr,
-                    bool (*checker)(const char* const&), kChr)
+DECLARE_ADD_POS_ARG(int* value, bool (*checker)(const int&))
+DECLARE_ADD_POS_ARG(float* value, bool (*checker)(const float&))
+DECLARE_ADD_POS_ARG(char (*value)[kMaxArgLen], bool (*checker)(const char* const&))
 
 }  
