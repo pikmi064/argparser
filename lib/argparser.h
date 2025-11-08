@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cctype>
+#include <cstddef>
 
 #define DECLARE_ADD_NAMED_ARG(v_tp, types_v_tp, checker_ptr, checker_ret_tp) \
     void AddArgument(np::ArgumentParser& parser, const char* short_flag,     \
@@ -50,7 +50,7 @@ struct NamedArg {
 
     std::size_t repeated_num = 0;
     std::size_t repeated_arr_len = 0;
-    const char** repeated = nullptr;
+    char** repeated = nullptr;
 };
 
 struct PosArg {
@@ -64,7 +64,7 @@ struct PosArg {
 
     std::size_t repeated_num = 0;
     std::size_t repeated_arr_len = 0;
-    const char** repeated = nullptr;
+    char** repeated = nullptr;
 };
 
 struct ArgumentParser {

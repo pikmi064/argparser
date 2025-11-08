@@ -2,6 +2,7 @@
 
 #include <cstring>
 #include <iostream>
+#include <cstddef>
 
 namespace nargparse {
 
@@ -63,21 +64,23 @@ void CopyToHeap(char*& ptr, const char* str) {
     memcpy(ptr, str, str_ln);
 }
 
-void PushBack(const char**& arr, std::size_t& arr_ln, std::size_t& el_num,
-              const char* new_el) {
+void PushBack(char**& arr, size_t& arr_ln, size_t& el_num, const char* new_el) {
     if (arr_ln == 0) {
-        arr = new const char*[1];
+        arr = new char*[1];
         arr_ln = 1;
     }
     if (arr_ln == el_num) {
-        const char** new_arr = new const char*[arr_ln * 2];
-        memcpy(new_arr, arr, arr_ln * sizeof(new_el));
+        char** new_arr = new char*[arr_ln * 2];
+        for (int i = 0; i < arr_ln; i++) {
+            CopyToHeap(new_arr[i], arr[i]);
+            delete arr[i];
+        }
         arr_ln *= 2;
         delete[] arr;
         arr = new_arr;
     }
-    arr[el_num] = new_el;
-    el_num += 1;
+    CopyToHeap(arr[el_num], new_el);
+    el_num += 1;   
 }
 
 void PushBack(Flag*& arr, std::size_t& arr_ln, std::size_t& el_num, Flag new_el) {
@@ -268,7 +271,7 @@ bool WriteToVoidPointer(void* ptr, const char* value, np::Types value_type) {
             return 1;
         }
         case np::Types::kConstChr: {
-            memcpy(ptr, &value, strlen(value));
+            memcpy(ptr, &value, sizeof(value));
             return 1;
         }
         case np::Types::kUndefinedType:
@@ -292,7 +295,7 @@ bool CheckArgument(np::ArgsOptions type, std::size_t repeated_num) {
 
 bool AddValue(void* value_ptr, const char* value, np::Types value_type,
               void* checker, np::Types checher_return_type,
-              const char**& repeated_arr, std::size_t& repeated_arr_len,
+              char**& repeated_arr, std::size_t& repeated_arr_len,
               std::size_t& repeated_num) {
     if (checker != nullptr &&
         !CheckArgumentValue(value, checker, checher_return_type)) {
@@ -323,7 +326,7 @@ bool ProcessNamedArgWithEqSign(ArgumentParser& parser, const char* arg) {
         return 0;
     }
 
-    char* flag = new char[eq_sign_ind - flag_ind + 1]{'\0'};
+    char* flag = new char[eq_sign_ind + 1]{'\0'};
     char* value = new char[arg_len - eq_sign_ind]{'\0'};
 
     strncpy(flag, arg, eq_sign_ind);
