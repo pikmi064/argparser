@@ -19,7 +19,7 @@ namespace nargparse {
 
 namespace np = nargparse;
 
-const size_t kMaxArgLen = 128;
+const std::size_t kMaxArgLen = 128;
 
 enum class Types { kInt, kFloat, kChr, kConstChr, kUndefinedType };
 
@@ -48,8 +48,8 @@ struct NamedArg {
     void* checker = nullptr;
     np::ArgsOptions type = np::kNargsZeroOrMore;
 
-    size_t repeated_num = 0;
-    size_t repeated_arr_len = 0;
+    std::size_t repeated_num = 0;
+    std::size_t repeated_arr_len = 0;
     const char** repeated = nullptr;
 };
 
@@ -62,25 +62,25 @@ struct PosArg {
     void* checker = nullptr;
     np::ArgsOptions type = np::kNargsZeroOrMore;
 
-    size_t repeated_num = 0;
-    size_t repeated_arr_len = 0;
+    std::size_t repeated_num = 0;
+    std::size_t repeated_arr_len = 0;
     const char** repeated = nullptr;
 };
 
 struct ArgumentParser {
     bool last_parsing_status = 1;
-    size_t MaxArgLen = 0;
+    std::size_t MaxArgLen = 0;
     char* name = nullptr;
     char* help = nullptr;
-    size_t flags_num = 0, named_args_num = 0, pos_args_num = 0;
-    size_t flags_arr_len = 0, named_args_arr_len = 0, pos_args_arr_len = 0;
+    std::size_t flags_num = 0, named_args_num = 0, pos_args_num = 0;
+    std::size_t flags_arr_len = 0, named_args_arr_len = 0, pos_args_arr_len = 0;
     Flag* flags = nullptr;
     NamedArg* named_args = nullptr;
     PosArg* pos_args = nullptr;
 };
 
 np::ArgumentParser CreateParser(const char* help = "Default name",
-                                const size_t MaxArgLen = np::kMaxArgLen);
+                                const std::size_t MaxArgLen = np::kMaxArgLen);
 
 void FreeParser(np::ArgumentParser& parser);
 
@@ -110,4 +110,4 @@ DECLARE_ADD_POS_ARG(float* value, kFloat, bool (*checker)(const float&), kFloat)
 DECLARE_ADD_POS_ARG(char (*value)[kMaxArgLen], kChr,
                     bool (*checker)(const char* const&), kChr)
 
-}  // namespace nargparse
+}  
