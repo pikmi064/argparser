@@ -1,7 +1,7 @@
 #include <iostream>
 #include <lib/argparser.h>
-#include <vector>
 #include <cstring>
+#include <cctype>
 
 #define EXPECT_FALSE(value) std::cout << (value == 0);
 #define EXPECT_TRUE(value) std::cout << (value == 1);
@@ -54,19 +54,18 @@ bool IsAlphaOnly(const char* const& value) {
 }
 
 int main() {
+
     nargparse::ArgumentParser parser = nargparse::CreateParser("Hello!", nargparse::kMaxArgLen);
+
+    int value = 0;
+
+    nargparse::AddArgument(parser, &value, "Number");
+
+    const char* argv[] = {"program", "42"};
+    EXPECT_TRUE(nargparse::Parse(parser, 2, argv));
+
+    EXPECT_EQ(value, 42);
     
-    bool verbose = false;
-    char name[kMaxArgLen] = {};
-    int number = 0;
-
-    nargparse::AddFlag(parser, "-v", "--verbose", &verbose, "Verbose");
-    nargparse::AddArgument(parser, "-n", "--name", &name, "Name");
-    nargparse::AddArgument(parser, &number, "number");
-
-    const char* argv[] = {"program", "-v", "--name", "itmo", "44", "--name=itmo2"};
-    EXPECT_FALSE(nargparse::Parse(parser, 6, argv));
-
     nargparse::FreeParser(parser);
     return 0;
 }

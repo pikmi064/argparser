@@ -107,4 +107,4 @@ DECLARE_ADD_POS_ARG(int* value, bool (*checker)(const int&))
 DECLARE_ADD_POS_ARG(float* value, bool (*checker)(const float&))
 DECLARE_ADD_POS_ARG(char (*value)[kMaxArgLen], bool (*checker)(const char* const&))
 
-}  
+} //namespace nargparse

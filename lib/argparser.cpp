@@ -3,6 +3,8 @@
 #include <cstring>
 #include <iostream>
 #include <cstddef>
+#include <cctype>
+#include <cstdlib>
 
 namespace nargparse {
 
@@ -322,7 +324,7 @@ bool AddValue(void* value_ptr, const char* value, np::Types value_type,
               std::size_t& repeated_num) {
     if (checker != nullptr &&
         !CheckArgumentValue(value, checker, checher_return_type)) {
-        return 0;  // не удовлетворяет чекеру
+        return 0;
     }
     if (repeated_num == 0) {
         if (!WriteToVoidPointer(value_ptr, value, value_type)) {
@@ -537,4 +539,4 @@ bool GetRepeated(ArgumentParser& parser, const char* name, int num,
     return 0;
 }
 
-} 
+} //namespace nargparse 
