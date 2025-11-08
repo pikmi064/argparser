@@ -71,9 +71,9 @@ void PushBack(char**& arr, size_t& arr_ln, size_t& el_num, const char* new_el) {
     }
     if (arr_ln == el_num) {
         char** new_arr = new char*[arr_ln * 2];
-        for (int i = 0; i < arr_ln; i++) {
+        for (int i = 0; i < el_num; i++) {
             CopyToHeap(new_arr[i], arr[i]);
-            delete arr[i];
+            delete[] arr[i];
         }
         arr_ln *= 2;
         delete[] arr;
@@ -90,7 +90,9 @@ void PushBack(Flag*& arr, std::size_t& arr_ln, std::size_t& el_num, Flag new_el)
     }
     if (arr_ln == el_num) {
         Flag* new_arr = new Flag[arr_ln * 2];
-        memcpy(new_arr, arr, arr_ln * sizeof(new_el));
+        for (int i = 0; i < el_num; i++) {
+            new_arr[i] = arr[i];
+        }
         arr_ln *= 2;
         delete[] arr;
         arr = new_arr;
@@ -106,7 +108,9 @@ void PushBack(NamedArg*& arr, std::size_t& arr_ln, std::size_t& el_num, NamedArg
     }
     if (arr_ln == el_num) {
         NamedArg* new_arr = new NamedArg[arr_ln * 2];
-        memcpy(new_arr, arr, arr_ln * sizeof(new_el));
+        for (int i = 0; i < el_num; i++) {
+            new_arr[i] = arr[i];
+        }
         arr_ln *= 2;
         delete[] arr;
         arr = new_arr;
@@ -122,7 +126,9 @@ void PushBack(PosArg*& arr, std::size_t& arr_ln, std::size_t& el_num, PosArg new
     }
     if (arr_ln == el_num) {
         PosArg* new_arr = new PosArg[arr_ln * 2];
-        memcpy(new_arr, arr, arr_ln * sizeof(new_el));
+        for (int i = 0; i < el_num; i++) {
+            new_arr[i] = arr[i];
+        }
         arr_ln *= 2;
         delete[] arr;
         arr = new_arr;
@@ -161,47 +167,67 @@ np::ArgumentParser CreateParser(const char* help, const std::size_t MaxArgLen) {
     return parser;
 }
 
+void FreeNamedArg(np::NamedArg named_arg) {
+    if (named_arg.short_flag != nullptr) delete[] named_arg.short_flag;
+    if (named_arg.long_flag != nullptr) delete[] named_arg.long_flag;
+    if (named_arg.name != nullptr) delete[] named_arg.name;
+    if (named_arg.description != nullptr) delete[] named_arg.description;
+    for (std::size_t j = 0; j < named_arg.repeated_num; j++) {
+        delete[] named_arg.repeated[j];
+    }
+    if (named_arg.repeated != nullptr) delete[] named_arg.repeated;
+}
+
+void FreePosArg(np::PosArg pos_arg) {
+    if (pos_arg.name != nullptr) delete[] pos_arg.name;
+    if (pos_arg.description != nullptr) delete[] pos_arg.description;
+    for (std::size_t j = 0; j < pos_arg.repeated_num; j++) {
+        delete[] pos_arg.repeated[j];
+    }
+    if (pos_arg.repeated != nullptr) delete[] pos_arg.repeated;
+} 
+
+void FreeFlag(np::Flag flag) {
+    if (flag.short_flag != nullptr) delete[] flag.short_flag;
+    if (flag.long_flag!= nullptr) delete[] flag.long_flag;
+    if (flag.name != nullptr) delete[] flag.name;
+}
+
 void FreeParser(np::ArgumentParser& parser) {
+    
+    if (parser.name != nullptr) {delete[] parser.name;}
+    if (parser.help != nullptr) {delete[] parser.help;}
+
+    for (std::size_t i = 0; i < parser.flags_num; i++) {
+        FreeFlag(parser.flags[i]);
+    }
+
+    for (std::size_t i = 0; i < parser.named_args_num; i++) {
+        FreeNamedArg(parser.named_args[i]);
+    }
+
+    for (std::size_t i = 0; i < parser.pos_args_num; i++) {
+        FreePosArg(parser.pos_args[i]);
+    }
+
+    if (parser.flags != nullptr) delete[] parser.flags;
+    if (parser.named_args != nullptr) delete[] parser.named_args;
+    if (parser.pos_args != nullptr) delete[] parser.pos_args;
+
+    parser.flags = nullptr;
+    parser.named_args = nullptr;
+    parser.pos_args = nullptr;
+
+    parser.last_parsing_status = 0;
     parser.MaxArgLen = 0;
     parser.name = nullptr;
     parser.help = nullptr;
     parser.flags_num = 0;
     parser.named_args_num = 0;
     parser.pos_args_num = 0;
-
-    for (std::size_t i = 0; i < parser.flags_num; i++) {
-        delete parser.flags[i].short_flag;
-        delete parser.flags[i].long_flag;
-        delete parser.flags[i].name;
-    }
-
-    for (std::size_t i = 0; i < parser.named_args_num; i++) {
-        delete parser.named_args[i].short_flag;
-        delete parser.named_args[i].long_flag;
-        delete parser.named_args[i].name;
-        delete parser.named_args[i].description;
-        for (std::size_t j = 0; j < parser.named_args[i].repeated_num; j++) {
-            delete parser.named_args[i].repeated[j];
-        }
-        delete[] parser.named_args[i].repeated;
-    }
-
-    for (std::size_t i = 0; i < parser.pos_args_num; i++) {
-        delete parser.pos_args[i].name;
-        delete parser.pos_args[i].description;
-        for (std::size_t j = 0; j < parser.pos_args[i].repeated_num; j++) {
-            delete parser.pos_args[i].repeated[j];
-        }
-        delete[] parser.pos_args[i].repeated;
-    }
-
-    if (parser.flags != nullptr) delete[] parser.flags;
-    if (parser.named_args != nullptr) delete[] parser.named_args;
-    if (parser.named_args != nullptr) delete[] parser.pos_args;
-
-    parser.flags = nullptr;
-    parser.named_args = nullptr;
-    parser.pos_args = nullptr;
+    parser.flags_arr_len = 0;
+    parser.named_args_arr_len = 0;
+    parser.pos_args_arr_len = 0;
 }
 
 void AddHelp(ArgumentParser& parser, const char* help) {

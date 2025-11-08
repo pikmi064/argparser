@@ -68,8 +68,8 @@ struct PosArg {
 };
 
 struct ArgumentParser {
-    bool last_parsing_status = 1;
-    std::size_t MaxArgLen = 0;
+    bool last_parsing_status = 0;
+    std::size_t MaxArgLen = 0; 
     char* name = nullptr;
     char* help = nullptr;
     std::size_t flags_num = 0, named_args_num = 0, pos_args_num = 0;
