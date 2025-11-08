@@ -51,22 +51,19 @@ void CopyToHeap(char*& ptr, const char* str) {
     memcpy(ptr, str, str_ln);
 }
 
-void PushBack(char**& arr, size_t& arr_ln, size_t& el_num, const char* new_el) {
+void PushBack(const char**& arr, size_t& arr_ln, size_t& el_num, const char* new_el) {
     if (arr_ln == 0) {
-        arr = new char*[1];
+        arr = new const char*[1];
         arr_ln = 1;
     }
     if (arr_ln == el_num) {
-        char** new_arr = new char*[arr_ln * 2];
-        for (int i = 0; i < arr_ln; i++) {
-            CopyToHeap(new_arr[i], arr[i]);
-            delete arr[i];
-        }
+        const char** new_arr = new const char*[arr_ln * 2];
+        memcpy(new_arr, arr, arr_ln * sizeof(new_el));
         arr_ln *= 2;
         delete[] arr;
         arr = new_arr;
     }
-    CopyToHeap(arr[el_num], new_el);
+    arr[el_num] = new_el;
     el_num += 1;   
 }
 
@@ -138,7 +135,7 @@ void AddFlag(np::ArgumentParser& parser, const char* short_flag, const char* lon
     PushBack(parser.flags, parser.flags_arr_len, parser.flags_num, new_flag);
 }
 
-np::ArgumentParser CreateParser(char* help, const size_t MaxArgLen) {
+np::ArgumentParser CreateParser(const char* help, const size_t MaxArgLen) {
     ArgumentParser parser;
     CopyToHeap(parser.name, help);
     parser.MaxArgLen = kMaxArgLen;
@@ -182,15 +179,15 @@ void FreeParser(np::ArgumentParser& parser) {
     parser.pos_args = nullptr; 
 }
 
-void AddHelp(ArgumentParser& parser, char* help) {
-    parser.help = help;
+void AddHelp(ArgumentParser& parser, const char* help) {
+    CopyToHeap(parser.help, help);
 }
 
 void PrintHelp(np::ArgumentParser& parser) {
     if (parser.help == nullptr) {
-        std::cout << "Текст помощи не был задан.";
+        std::cout << "Текст помощи не был задан." << '\n';
     } else {
-        std::cout << parser.help;
+        std::cout << parser.help << '\n';
     }
 }
 
@@ -216,9 +213,15 @@ bool CheckArgumentValue(const char* arg, void* checker, np::Types checker_return
             }
             bool(*func)(const float&) = reinterpret_cast<bool(*)(const float&)>(checker);
             return func(value);
-        }    
-        case np::Types::kUndefinedType:
+        }
+        case np::Types::kConstChr: {
+            std::cerr << "kConstChr недопустимо." << '\n';
             return 0;
+        }    
+        case np::Types::kUndefinedType: {
+            return 0;
+        }        
+
     }
 }
 
@@ -245,9 +248,14 @@ bool WriteToVoidPointer(void* ptr, const char* value, np::Types value_type) {
             memcpy(ptr, &float_value, sizeof(float_value));
             return 1;
         }    
+        case np::Types::kConstChr: {
+            memcpy(ptr, &value, strlen(value));
+            return 1;
+        }
         case np::Types::kUndefinedType:
             return 0;
     }
+    return 0;
 }
 
 bool CheckArgument(np::ArgsOptions type, size_t repeated_num) {
@@ -264,7 +272,7 @@ bool CheckArgument(np::ArgsOptions type, size_t repeated_num) {
 }
 
 bool AddValue(void* value_ptr, const char* value, np::Types value_type, void* checker, np::Types checher_return_type,
-              char**& repeated_arr, size_t& repeated_arr_len, size_t& repeated_num) {
+              const char**& repeated_arr, size_t& repeated_arr_len, size_t& repeated_num) {
     if (checker != nullptr && !CheckArgumentValue(value, checker, checher_return_type)) {
         return 0; //не удовлетворяет чекеру
     } 
@@ -277,50 +285,112 @@ bool AddValue(void* value_ptr, const char* value, np::Types value_type, void* ch
     return 1;
 }
 
+
+bool ProcessNamedArgWithEqSign(ArgumentParser& parser, const char* arg) {
+    size_t arg_len = strlen(arg);
+    if (arg_len < 3) {return 0;}
+    if (arg_len < 4 && arg[1] == '-') {return 0;}
+
+    size_t flag_ind = arg[1] == '-' ? 2 : 1;
+    size_t eq_sign_ind = strchr(arg, '=') - arg;
+
+    if (arg_len - eq_sign_ind - 1 >= kMaxArgLen) {return 0;}
+
+    char* flag = new char[eq_sign_ind - flag_ind + 1]{'\0'};
+    char* value = new char[arg_len - eq_sign_ind]{'\0'};
+
+    strncpy(flag, arg, eq_sign_ind);
+    strncpy(value, arg + eq_sign_ind + 1, arg_len - eq_sign_ind - 1);
+
+    bool named_arg_found = 0;
+    for (int j = 0; j < parser.named_args_num; j++) {
+        if ((parser.named_args[j].short_flag != nullptr && strcmp(parser.named_args[j].short_flag, flag) == 0)||
+            (parser.named_args[j].long_flag != nullptr && strcmp(parser.named_args[j].long_flag, flag) == 0)) {
+            if (strlen(value) >= kMaxArgLen) {
+                delete[] flag;
+                delete[] value;
+                return 0;
+            }
+            bool success = AddValue(parser.named_args[j].value, value, parser.named_args[j].value_type, 
+            parser.named_args[j].checker, parser.named_args[j].checker_return_type,
+            parser.named_args[j].repeated, parser.named_args[j].repeated_arr_len, parser.named_args[j].repeated_num);
+            if (!success) {
+                delete[] flag;
+                delete[] value;
+                return 0;
+            }
+            named_arg_found = 1;
+            break;
+        }
+    } 
+
+    delete[] flag;
+    delete[] value;
+    return named_arg_found;
+}
+
+
 bool Parse(ArgumentParser& parser, int argc, const char** argv) {
     size_t pos_args_counter = 0;
     for (int i = 1; i < argc; i++) {
-        if (argv[i][0] == '-') {
-            bool flag_found = 0;
-            for (int j = 0; j < parser.flags_num; j++) {
-                if (strcmp(parser.flags[j].short_flag, argv[i]) == 0 ||
-                    strcmp(parser.flags[j].long_flag, argv[i]) == 0) {
-                    *(parser.flags[j].flag_ptr) = true;
-                    flag_found = 1;
-                    break;
-                }
-            }   
-            if (flag_found) continue;
-            for (int j = 0; j < parser.named_args_num; j++) {
-                if (strcmp(parser.named_args[j].short_flag, argv[i]) == 0||
-                    strcmp(parser.named_args[j].long_flag, argv[i]) == 0) {
-                    const char* arg_value = ""; 
-                    if (i < argc - 1) {
-                        arg_value = argv[i + 1];
-                    }
-                    
-                    bool success = AddValue(parser.named_args[j].value, arg_value, parser.named_args[j].value_type, 
-                    parser.named_args[j].checker, parser.named_args[j].checker_return_type,
-                    parser.named_args[j].repeated, parser.named_args[j].repeated_arr_len, parser.named_args[j].repeated_num);
 
-                    if (!success) {return 0;}
-                    break;
+        if (strcmp("--help", argv[i]) == 0) {
+            PrintHelp(parser);
+            continue;
+        }
+
+        if (argv[i][0] == '-' && strchr(argv[i], '=') != nullptr) {
+            if (!ProcessNamedArgWithEqSign(parser, argv[i])) {return 0;}
+            continue;
+        }
+
+        bool flag_or_named_arg_found = 0;
+        for (int j = 0; j < parser.flags_num; j++) {
+            if ((parser.flags[j].short_flag != nullptr && strcmp(parser.flags[j].short_flag, argv[i]) == 0)||
+                (parser.flags[j].long_flag != nullptr && strcmp(parser.flags[j].long_flag, argv[i]) == 0)) {
+                *(parser.flags[j].flag_ptr) = true;
+                flag_or_named_arg_found = 1;
+                break;
+            }
+        }   
+        
+        if (flag_or_named_arg_found) {continue;}
+
+        for (int j = 0; j < parser.named_args_num; j++) {
+            if ((parser.named_args[j].short_flag != nullptr && strcmp(parser.named_args[j].short_flag, argv[i]) == 0)||
+                (parser.named_args[j].long_flag != nullptr && strcmp(parser.named_args[j].long_flag, argv[i]) == 0)) {
+                const char* arg_value = ""; 
+                if (i < argc - 1) {
+                    arg_value = argv[i + 1];
                 }
-            } 
-            i += 1;
-        } else {
-            if (parser.pos_args_num == 0) return 0;
-            size_t arg_ind = pos_args_counter;
-            if (pos_args_counter >= parser.pos_args_num) {
-                arg_ind = parser.pos_args_num - 1;
-            } 
-            bool success = AddValue(parser.pos_args[arg_ind].value, argv[i], parser.pos_args[arg_ind].value_type, 
-                    parser.pos_args[arg_ind].checker, parser.pos_args[arg_ind].checker_return_type,
-                    parser.pos_args[arg_ind].repeated, parser.pos_args[arg_ind].repeated_arr_len, 
-                    parser.pos_args[arg_ind].repeated_num);
-            if (!success) {return 0;}
-            pos_args_counter += 1;
-        }    
+                if (strlen(arg_value) >= kMaxArgLen) {return 0;}
+                bool success = AddValue(parser.named_args[j].value, arg_value, parser.named_args[j].value_type, 
+                parser.named_args[j].checker, parser.named_args[j].checker_return_type,
+                parser.named_args[j].repeated, parser.named_args[j].repeated_arr_len, parser.named_args[j].repeated_num);
+
+                if (!success) {return 0;}
+                i += 1;
+                flag_or_named_arg_found = 1;
+                break;
+            }
+        } 
+
+        if (flag_or_named_arg_found) {continue;}
+        
+        
+        if (parser.pos_args_num == 0) {return 0;}
+        size_t arg_ind = pos_args_counter;
+        if (pos_args_counter >= parser.pos_args_num) {
+            arg_ind = parser.pos_args_num - 1;
+        } 
+
+        if (strlen(argv[i]) >= kMaxArgLen) {return 0;}
+        bool success = AddValue(parser.pos_args[arg_ind].value, argv[i], parser.pos_args[arg_ind].value_type, 
+                parser.pos_args[arg_ind].checker, parser.pos_args[arg_ind].checker_return_type,
+                parser.pos_args[arg_ind].repeated, parser.pos_args[arg_ind].repeated_arr_len, 
+                parser.pos_args[arg_ind].repeated_num);
+        if (!success) {return 0;}
+        pos_args_counter += 1;
     }
 
     
@@ -353,24 +423,30 @@ int GetRepeatedCount(ArgumentParser& parser, const char* name) {
     return 0;
 }
 
-
 bool GetRepeated(ArgumentParser& parser, const char* name, int num, void* value) {
     for (size_t i = 0; i < parser.named_args_num; i++) {
         if (strcmp(parser.named_args[i].name, name) == 0) {
-            if (parser.named_args[i].repeated_num <= num) {return 1;}
-            if (WriteToVoidPointer(value, parser.named_args[i].repeated[num], parser.named_args[i].value_type)) {return 1;}
-            break;
+            if (parser.named_args[i].repeated_num <= num) {
+                return 0;
+            }
+            np::Types value_type = parser.named_args[i].value_type;
+            if (value_type == np::Types::kChr) value_type = np::Types::kConstChr;
+            return WriteToVoidPointer(value, parser.named_args[i].repeated[num], value_type);
         }
     }
     for (size_t i = 0; i < parser.pos_args_num; i++) {
         if (strcmp(parser.pos_args[i].name, name) == 0) {
-            if (parser.pos_args[i].repeated_num <= num) {return 1;}
-            if (WriteToVoidPointer(value, parser.pos_args[i].repeated[num], parser.pos_args[i].value_type)) {return 1;}
-            break;
+            if (parser.pos_args[i].repeated_num <= num) {
+                return 0;
+            }    
+            np::Types value_type = parser.pos_args[i].value_type;
+            if (value_type == np::Types::kChr) value_type = np::Types::kConstChr;
+            return WriteToVoidPointer(value, parser.pos_args[i].repeated[num], value_type);    
         }
     }
     return 0;
 }
+
 
 } 
      

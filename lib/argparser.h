@@ -3,10 +3,10 @@
 #include <cctype>
 
 #define DECLARE_ADD_NAMED_ARG(v_tp, types_v_tp, checker_ptr, checker_ret_tp) \
-    void AddArgument(np::ArgumentParser& parser, const char* short_flag, const char* long_flag, v_tp, const char* name, np::ArgsOptions type = np::kNargsZeroOrMore, checker_ptr = nullptr, const char* description = nullptr); \
+    void AddArgument(np::ArgumentParser& parser, const char* short_flag, const char* long_flag, v_tp, const char* name, np::ArgsOptions type = np::kNargsRequired, checker_ptr = nullptr, const char* description = nullptr); \
 
 #define DECLARE_ADD_POS_ARG(v_tp, types_v_tp, checker_ptr, checker_ret_tp) \
-    void AddArgument(np::ArgumentParser& parser, v_tp, const char* name, np::ArgsOptions type = np::kNargsZeroOrMore, checker_ptr = nullptr, const char* description = nullptr); \
+    void AddArgument(np::ArgumentParser& parser, v_tp, const char* name, np::ArgsOptions type = np::kNargsRequired, checker_ptr = nullptr, const char* description = nullptr); \
 
 namespace nargparse {
 
@@ -18,6 +18,7 @@ enum class Types {
     kInt,
     kFloat,
     kChr,
+    kConstChr,
     kUndefinedType
 };
 
@@ -48,7 +49,7 @@ struct NamedArg {
 
     size_t repeated_num = 0;
     size_t repeated_arr_len = 0;
-    char** repeated = nullptr; 
+    const char** repeated = nullptr; 
 };
 
 struct PosArg { 
@@ -62,7 +63,7 @@ struct PosArg {
 
     size_t repeated_num = 0;
     size_t repeated_arr_len = 0;
-    char** repeated = nullptr; 
+    const char** repeated = nullptr; 
 };
 
 struct ArgumentParser {
@@ -77,11 +78,11 @@ struct ArgumentParser {
     PosArg* pos_args = nullptr;      
 };
 
-np::ArgumentParser CreateParser(char* help = "Default name", const size_t MaxArgLen = np::kMaxArgLen);
+np::ArgumentParser CreateParser(const char* help = "Default name", const size_t MaxArgLen = np::kMaxArgLen);
 
 void FreeParser(np::ArgumentParser& parser);
 
-void AddHelp(ArgumentParser& parser, char* help = "Default help message");
+void AddHelp(ArgumentParser& parser, const char* help = "Default help message");
 
 void PrintHelp(np::ArgumentParser& parser);
 
