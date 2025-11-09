@@ -254,7 +254,8 @@ bool CheckArgumentValue(const char* arg, void* checker,
         }
         case np::Types::kInt: {
             long value = strtol(arg, &end, 10);
-            if (errno == ERANGE || *end != '\0' || end == arg) {
+            if (errno == ERANGE || *end != '\0' || end == arg ||
+                end == nullptr) {
                 return 0;
             }
             if (checker == nullptr) {
@@ -266,7 +267,8 @@ bool CheckArgumentValue(const char* arg, void* checker,
         }
         case np::Types::kFloat: {
             float value = strtof(arg, &end);
-            if (errno == ERANGE || *end != '\0' || end == arg) {
+            if (errno == ERANGE || *end != '\0' || end == arg ||
+                end == nullptr) {
                 return 0;
             }
             if (checker == nullptr) {
