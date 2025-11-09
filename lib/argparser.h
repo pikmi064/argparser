@@ -5,13 +5,13 @@
 #define DECLARE_ADD_NAMED_ARG(v_tp, checker_ptr)                         \
     void AddArgument(np::ArgumentParser& parser, const char* short_flag, \
                      const char* long_flag, v_tp, const char* name,      \
-                     np::ArgsOptions type = np::kNargsRequired,          \
+                     np::ArgsOptions type = np::kNargsOptional,          \
                      checker_ptr = nullptr,                              \
                      const char* description = nullptr);
 
 #define DECLARE_ADD_POS_ARG(v_tp, checker_ptr)                           \
     void AddArgument(np::ArgumentParser& parser, v_tp, const char* name, \
-                     np::ArgsOptions type = np::kNargsRequired,          \
+                     np::ArgsOptions type = np::kNargsOptional,          \
                      checker_ptr = nullptr,                              \
                      const char* description = nullptr);
 

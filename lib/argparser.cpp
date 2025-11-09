@@ -1,6 +1,7 @@
 #include "argparser.h"
 
 #include <cctype>
+#include <cerrno>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
@@ -240,17 +241,24 @@ void PrintHelp(np::ArgumentParser& parser) {
 
 bool CheckArgumentValue(const char* arg, void* checker,
                         np::Types checker_return_type) {
+    errno = 0;
     char* end = nullptr;
     switch (checker_return_type) {
         case np::Types::kChr: {
+            if (checker == nullptr) {
+                return 1;
+            }
             bool (*func)(const char* const&) =
                 reinterpret_cast<bool (*)(const char* const&)>(checker);
             return func(arg);
         }
         case np::Types::kInt: {
             long value = strtol(arg, &end, 10);
-            if (end == arg || *end != '\0') {
-                return false;
+            if (errno == ERANGE || *end != '\0' || end == arg) {
+                return 0;
+            }
+            if (checker == nullptr) {
+                return 1;
             }
             bool (*func)(const int&) =
                 reinterpret_cast<bool (*)(const int&)>(checker);
@@ -258,8 +266,11 @@ bool CheckArgumentValue(const char* arg, void* checker,
         }
         case np::Types::kFloat: {
             float value = strtof(arg, &end);
-            if (end == arg || *end != '\0') {
-                return false;
+            if (errno == ERANGE || *end != '\0' || end == arg) {
+                return 0;
+            }
+            if (checker == nullptr) {
+                return 1;
             }
             bool (*func)(const float&) =
                 reinterpret_cast<bool (*)(const float&)>(checker);
@@ -279,7 +290,7 @@ bool WriteVarToVoidPtr(void* ptr, const char* value, np::Types value_type) {
     char* end = nullptr;
     switch (value_type) {
         case np::Types::kChr: {
-            memcpy(ptr, value, strlen(value));
+            memcpy(ptr, value, strlen(value) + 1);
             return 1;
         }
         case np::Types::kInt: {
@@ -325,8 +336,7 @@ bool AddValue(void* value_ptr, const char* value, np::Types value_type,
               void* checker, np::Types checher_return_type,
               char**& repeated_arr, std::size_t& repeated_arr_len,
               std::size_t& repeated_num) {
-    if (checker != nullptr &&
-        !CheckArgumentValue(value, checker, checher_return_type)) {
+    if (!CheckArgumentValue(value, checker, checher_return_type)) {
         return 0;
     }
     if (repeated_num == 0) {
