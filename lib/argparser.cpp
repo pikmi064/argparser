@@ -1,10 +1,10 @@
 #include "argparser.h"
 
+#include <cctype>
+#include <cstddef>
+#include <cstdlib>
 #include <cstring>
 #include <iostream>
-#include <cstddef>
-#include <cctype>
-#include <cstdlib>
 
 namespace nargparse {
 
@@ -17,19 +17,19 @@ namespace np = nargparse;
                      const char* description) {                          \
         np::NamedArg new_arg;                                            \
         if (short_flag != nullptr)                                       \
-            np::CopyToHeap(new_arg.short_flag, short_flag);              \
+            np::CopyStrToHeap(new_arg.short_flag, short_flag);           \
         if (long_flag != nullptr)                                        \
-            np::CopyToHeap(new_arg.long_flag, long_flag);                \
+            np::CopyStrToHeap(new_arg.long_flag, long_flag);             \
         if (short_flag != nullptr || long_flag != nullptr) {             \
             new_arg.value_type = np::Types::checker_ret_tp;              \
             new_arg.value =                                              \
                 const_cast<void*>(static_cast<const void*>(value));      \
-            np::CopyToHeap(new_arg.name, name);                          \
+            np::CopyStrToHeap(new_arg.name, name);                       \
             new_arg.type = type;                                         \
             new_arg.checker = reinterpret_cast<void*>(checker);          \
             new_arg.checker_return_type = np::Types::checker_ret_tp;     \
             if (description != nullptr)                                  \
-                np::CopyToHeap(new_arg.description, description);        \
+                np::CopyStrToHeap(new_arg.description, description);     \
         }                                                                \
         PushBack(parser.named_args, parser.named_args_arr_len,           \
                  parser.named_args_num, new_arg);                        \
@@ -39,106 +39,109 @@ namespace np = nargparse;
     void AddArgument(np::ArgumentParser& parser, v_tp, const char* name,    \
                      np::ArgsOptions type, checker_ptr,                     \
                      const char* description) {                             \
-                                                                            \
         np::PosArg new_arg;                                                 \
         new_arg.value_type = np::Types::checker_ret_tp;                     \
         new_arg.value = const_cast<void*>(static_cast<const void*>(value)); \
-        np::CopyToHeap(new_arg.name, name);                                 \
+        np::CopyStrToHeap(new_arg.name, name);                              \
         new_arg.type = type;                                                \
         new_arg.checker = reinterpret_cast<void*>(checker);                 \
         new_arg.checker_return_type = np::Types::checker_ret_tp;            \
         if (description != nullptr)                                         \
-            np::CopyToHeap(new_arg.description, description);               \
+            np::CopyStrToHeap(new_arg.description, description);            \
         PushBack(parser.pos_args, parser.pos_args_arr_len,                  \
                  parser.pos_args_num, new_arg);                             \
     }
 
-void CopyToHeap(char*& ptr, const char* str) {
+void CopyStrToHeap(char*& ptr, const char* str) {
     std::size_t str_ln = strlen(str);
     ptr = new char[str_ln + 1]{'\0'};
     memcpy(ptr, str, str_ln);
 }
 
-void PushBack(char**& arr, size_t& arr_ln, size_t& el_num, const char* new_el) {
+void PushBack(char**& arr, size_t& arr_ln, size_t& arr_el_num,
+              const char* new_el) {
     if (arr_ln == 0) {
         arr = new char*[1];
         arr_ln = 1;
     }
-    if (arr_ln == el_num) {
+    if (arr_ln == arr_el_num) {
         char** new_arr = new char*[arr_ln * 2];
-        for (int i = 0; i < el_num; i++) {
-            CopyToHeap(new_arr[i], arr[i]);
+        for (int i = 0; i < arr_el_num; i++) {
+            CopyStrToHeap(new_arr[i], arr[i]);
             delete[] arr[i];
         }
         arr_ln *= 2;
         delete[] arr;
         arr = new_arr;
     }
-    CopyToHeap(arr[el_num], new_el);
-    el_num += 1;   
+    CopyStrToHeap(arr[arr_el_num], new_el);
+    arr_el_num += 1;
 }
 
-void PushBack(Flag*& arr, std::size_t& arr_ln, std::size_t& el_num, Flag new_el) {
+void PushBack(Flag*& arr, std::size_t& arr_ln, std::size_t& arr_el_num,
+              Flag new_el) {
     if (arr_ln == 0) {
         arr = new Flag[1];
         arr_ln = 1;
     }
-    if (arr_ln == el_num) {
+    if (arr_ln == arr_el_num) {
         Flag* new_arr = new Flag[arr_ln * 2];
-        for (int i = 0; i < el_num; i++) {
+        for (int i = 0; i < arr_el_num; i++) {
             new_arr[i] = arr[i];
         }
         arr_ln *= 2;
         delete[] arr;
         arr = new_arr;
     }
-    arr[el_num] = new_el;
-    el_num += 1;
+    arr[arr_el_num] = new_el;
+    arr_el_num += 1;
 }
 
-void PushBack(NamedArg*& arr, std::size_t& arr_ln, std::size_t& el_num, NamedArg new_el) {
+void PushBack(NamedArg*& arr, std::size_t& arr_ln, std::size_t& arr_el_num,
+              NamedArg new_el) {
     if (arr_ln == 0) {
         arr = new NamedArg[1];
         arr_ln = 1;
     }
-    if (arr_ln == el_num) {
+    if (arr_ln == arr_el_num) {
         NamedArg* new_arr = new NamedArg[arr_ln * 2];
-        for (int i = 0; i < el_num; i++) {
+        for (int i = 0; i < arr_el_num; i++) {
             new_arr[i] = arr[i];
         }
         arr_ln *= 2;
         delete[] arr;
         arr = new_arr;
     }
-    arr[el_num] = new_el;
-    el_num += 1;
+    arr[arr_el_num] = new_el;
+    arr_el_num += 1;
 }
 
-void PushBack(PosArg*& arr, std::size_t& arr_ln, std::size_t& el_num, PosArg new_el) {
+void PushBack(PosArg*& arr, std::size_t& arr_ln, std::size_t& arr_el_num,
+              PosArg new_el) {
     if (arr_ln == 0) {
         arr = new PosArg[1];
         arr_ln = 1;
     }
-    if (arr_ln == el_num) {
+    if (arr_ln == arr_el_num) {
         PosArg* new_arr = new PosArg[arr_ln * 2];
-        for (int i = 0; i < el_num; i++) {
+        for (int i = 0; i < arr_el_num; i++) {
             new_arr[i] = arr[i];
         }
         arr_ln *= 2;
         delete[] arr;
         arr = new_arr;
     }
-    arr[el_num] = new_el;
-    el_num += 1;
+    arr[arr_el_num] = new_el;
+    arr_el_num += 1;
 }
 
 ADD_NAMED_ARG(int* value, bool (*checker)(const int&), kInt)
 ADD_NAMED_ARG(float* value, bool (*checker)(const float&), kFloat)
-ADD_NAMED_ARG(char (*value)[kMaxArgLen], bool (*checker)(const char* const&), kChr)
+ADD_NAMED_ARG(char (*value)[], bool (*checker)(const char* const&), kChr)
 
 ADD_POS_ARG(int* value, bool (*checker)(const int&), kInt)
 ADD_POS_ARG(float* value, bool (*checker)(const float&), kFloat)
-ADD_POS_ARG(char (*value)[kMaxArgLen], bool (*checker)(const char* const&), kChr)
+ADD_POS_ARG(char (*value)[], bool (*checker)(const char* const&), kChr)
 
 void AddFlag(np::ArgumentParser& parser, const char* short_flag,
              const char* long_flag, bool* flag_ptr, const char* name,
@@ -146,17 +149,18 @@ void AddFlag(np::ArgumentParser& parser, const char* short_flag,
     np::Flag new_flag;
     *flag_ptr = flag_default;
 
-    if (short_flag != nullptr) np::CopyToHeap(new_flag.short_flag, short_flag);
-    if (long_flag != nullptr) np::CopyToHeap(new_flag.long_flag, long_flag);
-    np::CopyToHeap(new_flag.name, name);
+    if (short_flag != nullptr)
+        np::CopyStrToHeap(new_flag.short_flag, short_flag);
+    if (long_flag != nullptr) np::CopyStrToHeap(new_flag.long_flag, long_flag);
+    np::CopyStrToHeap(new_flag.name, name);
     new_flag.flag_ptr = flag_ptr;
     PushBack(parser.flags, parser.flags_arr_len, parser.flags_num, new_flag);
 }
 
-np::ArgumentParser CreateParser(const char* help, const std::size_t MaxArgLen) {
+np::ArgumentParser CreateParser(const char* help, std::size_t max_arg_len) {
     ArgumentParser parser;
-    CopyToHeap(parser.name, help);
-    parser.MaxArgLen = kMaxArgLen;
+    CopyStrToHeap(parser.name, help);
+    parser.max_arg_len = max_arg_len;
     return parser;
 }
 
@@ -178,7 +182,7 @@ void FreePosArg(np::PosArg pos_arg) {
         delete[] pos_arg.repeated[j];
     }
     delete[] pos_arg.repeated;
-} 
+}
 
 void FreeFlag(np::Flag flag) {
     delete[] flag.short_flag;
@@ -187,7 +191,6 @@ void FreeFlag(np::Flag flag) {
 }
 
 void FreeParser(np::ArgumentParser& parser) {
-    
     delete[] parser.name;
     delete[] parser.help;
 
@@ -212,7 +215,7 @@ void FreeParser(np::ArgumentParser& parser) {
     parser.pos_args = nullptr;
 
     parser.last_parsing_status = 0;
-    parser.MaxArgLen = 0;
+    parser.max_arg_len = kDefaultMaxArgLen;
     parser.name = nullptr;
     parser.help = nullptr;
     parser.flags_num = 0;
@@ -224,12 +227,12 @@ void FreeParser(np::ArgumentParser& parser) {
 }
 
 void AddHelp(ArgumentParser& parser, const char* help) {
-    CopyToHeap(parser.help, help);
+    CopyStrToHeap(parser.help, help);
 }
 
 void PrintHelp(np::ArgumentParser& parser) {
     if (parser.help == nullptr) {
-        std::cout << "Текст помощи не был задан." << '\n';
+        std::cerr << "Текст помощи не был задан." << '\n';
     } else {
         std::cout << parser.help << '\n';
     }
@@ -272,7 +275,7 @@ bool CheckArgumentValue(const char* arg, void* checker,
     }
 }
 
-bool WriteToVoidPointer(void* ptr, const char* value, np::Types value_type) {
+bool WriteVarToVoidPtr(void* ptr, const char* value, np::Types value_type) {
     char* end = nullptr;
     switch (value_type) {
         case np::Types::kChr: {
@@ -327,7 +330,7 @@ bool AddValue(void* value_ptr, const char* value, np::Types value_type,
         return 0;
     }
     if (repeated_num == 0) {
-        if (!WriteToVoidPointer(value_ptr, value, value_type)) {
+        if (!WriteVarToVoidPtr(value_ptr, value, value_type)) {
             return 0;
         }
     }
@@ -347,7 +350,7 @@ bool ProcessNamedArgWithEqSign(ArgumentParser& parser, const char* arg) {
     std::size_t flag_ind = arg[1] == '-' ? 2 : 1;
     std::size_t eq_sign_ind = strchr(arg, '=') - arg;
 
-    if (arg_len - eq_sign_ind - 1 >= kMaxArgLen) {
+    if (arg_len - eq_sign_ind - 1 >= parser.max_arg_len) {
         return 0;
     }
 
@@ -363,7 +366,7 @@ bool ProcessNamedArgWithEqSign(ArgumentParser& parser, const char* arg) {
              strcmp(parser.named_args[j].short_flag, flag) == 0) ||
             (parser.named_args[j].long_flag != nullptr &&
              strcmp(parser.named_args[j].long_flag, flag) == 0)) {
-            if (strlen(value) >= kMaxArgLen) {
+            if (strlen(value) >= parser.max_arg_len) {
                 delete[] flag;
                 delete[] value;
                 return 0;
@@ -430,7 +433,7 @@ bool Parse(ArgumentParser& parser, int argc, const char** argv) {
                 if (i < argc - 1) {
                     arg_value = argv[i + 1];
                 }
-                if (strlen(arg_value) >= kMaxArgLen) {
+                if (strlen(arg_value) >= parser.max_arg_len) {
                     return 0;
                 }
                 bool success =
@@ -454,25 +457,26 @@ bool Parse(ArgumentParser& parser, int argc, const char** argv) {
         if (flag_or_named_arg_found) {
             continue;
         }
-
         if (parser.pos_args_num == 0) {
             return 0;
         }
-        std::size_t arg_ind = pos_args_counter;
+
+        std::size_t pos_arg_ind = pos_args_counter;
         if (pos_args_counter >= parser.pos_args_num) {
-            arg_ind = parser.pos_args_num - 1;
+            pos_arg_ind = parser.pos_args_num - 1;
         }
 
-        if (strlen(argv[i]) >= kMaxArgLen) {
+        if (strlen(argv[i]) >= parser.max_arg_len) {
             return 0;
         }
-        bool success = AddValue(parser.pos_args[arg_ind].value, argv[i],
-                                parser.pos_args[arg_ind].value_type,
-                                parser.pos_args[arg_ind].checker,
-                                parser.pos_args[arg_ind].checker_return_type,
-                                parser.pos_args[arg_ind].repeated,
-                                parser.pos_args[arg_ind].repeated_arr_len,
-                                parser.pos_args[arg_ind].repeated_num);
+        bool success =
+            AddValue(parser.pos_args[pos_arg_ind].value, argv[i],
+                     parser.pos_args[pos_arg_ind].value_type,
+                     parser.pos_args[pos_arg_ind].checker,
+                     parser.pos_args[pos_arg_ind].checker_return_type,
+                     parser.pos_args[pos_arg_ind].repeated,
+                     parser.pos_args[pos_arg_ind].repeated_arr_len,
+                     parser.pos_args[pos_arg_ind].repeated_num);
         if (!success) {
             return 0;
         }
@@ -493,10 +497,14 @@ bool Parse(ArgumentParser& parser, int argc, const char** argv) {
         }
     }
 
+    parser.last_parsing_status = 1;
     return 1;
 }
 
 int GetRepeatedCount(ArgumentParser& parser, const char* name) {
+    if (!parser.last_parsing_status) {
+        return 0;
+    }
     for (std::size_t i = 0; i < parser.named_args_num; i++) {
         if (strcmp(parser.named_args[i].name, name) == 0) {
             return parser.named_args[i].repeated_num;
@@ -512,6 +520,9 @@ int GetRepeatedCount(ArgumentParser& parser, const char* name) {
 
 bool GetRepeated(ArgumentParser& parser, const char* name, int num,
                  void* value) {
+    if (!parser.last_parsing_status) {
+        return 0;
+    }
     for (std::size_t i = 0; i < parser.named_args_num; i++) {
         if (strcmp(parser.named_args[i].name, name) == 0) {
             if (parser.named_args[i].repeated_num <= num) {
@@ -520,8 +531,8 @@ bool GetRepeated(ArgumentParser& parser, const char* name, int num,
             np::Types value_type = parser.named_args[i].value_type;
             if (value_type == np::Types::kChr)
                 value_type = np::Types::kConstChr;
-            return WriteToVoidPointer(value, parser.named_args[i].repeated[num],
-                                      value_type);
+            return WriteVarToVoidPtr(value, parser.named_args[i].repeated[num],
+                                     value_type);
         }
     }
     for (std::size_t i = 0; i < parser.pos_args_num; i++) {
@@ -532,11 +543,11 @@ bool GetRepeated(ArgumentParser& parser, const char* name, int num,
             np::Types value_type = parser.pos_args[i].value_type;
             if (value_type == np::Types::kChr)
                 value_type = np::Types::kConstChr;
-            return WriteToVoidPointer(value, parser.pos_args[i].repeated[num],
-                                      value_type);
+            return WriteVarToVoidPtr(value, parser.pos_args[i].repeated[num],
+                                     value_type);
         }
     }
     return 0;
 }
 
-} //namespace nargparse 
+}  // namespace nargparse

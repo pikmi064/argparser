@@ -1,31 +1,21 @@
-#include <iostream>
 #include <lib/argparser.h>
-#include <cstring>
+
 #include <cctype>
+#include <cstring>
+#include <iostream>
 
 #define EXPECT_FALSE(value) std::cout << (value == 0);
 #define EXPECT_TRUE(value) std::cout << (value == 1);
 #define EXPECT_EQ(value1, value2) std::cout << (value1 == value2);
 #define EXPECT_STREQ(value1, value2) std::cout << (strcmp(value1, value2) == 0);
-static const size_t kMaxArgLen = 128;
 
+bool IsEven(const int& value) { return value % 2 == 0; }
 
-bool IsEven(const int& value) {
-    return value % 2 == 0;
-}
+bool IsPositive(const int& value) { return value > 0; }
 
-bool IsPositive(const int& value) {
-    return value > 0;
-}
+bool IsValidPort(const int& value) { return value > 0 && value <= 65535; }
 
-bool IsValidPort(const int& value) {
-    return value > 0 && value <= 65535;
-}
-
-
-bool IsPositiveFloat(const float& value) {
-    return value > 0.0f;
-}
+bool IsPositiveFloat(const float& value) { return value > 0.0f; }
 
 bool IsValidTemperature(const float& value) {
     return value >= -273.15f && value <= 1000.0f;
@@ -35,10 +25,7 @@ bool IsNormalizedFloat(const float& value) {
     return value >= 0.0f && value <= 1.0f;
 }
 
-
-bool IsNotEmpty(const char* const& value) {
-    return std::strlen(value) != 0;
-}
+bool IsNotEmpty(const char* const& value) { return std::strlen(value) != 0; }
 
 bool IsValidEmail(const char* const& value) {
     return (std::strchr(value, '@') != nullptr) && (std::strlen(value) > 3);
@@ -54,8 +41,8 @@ bool IsAlphaOnly(const char* const& value) {
 }
 
 int main() {
-
-    nargparse::ArgumentParser parser = nargparse::CreateParser("Hello!", nargparse::kMaxArgLen);
+    nargparse::ArgumentParser parser =
+        nargparse::CreateParser("Hello!", nargparse::kDefaultMaxArgLen);
 
     int value = 0;
 
@@ -65,7 +52,7 @@ int main() {
     EXPECT_TRUE(nargparse::Parse(parser, 2, argv));
 
     EXPECT_EQ(value, 42);
-    
+
     nargparse::FreeParser(parser);
     return 0;
 }

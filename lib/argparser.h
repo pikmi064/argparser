@@ -2,24 +2,24 @@
 
 #include <cstddef>
 
-#define DECLARE_ADD_NAMED_ARG(v_tp, checker_ptr) \
-    void AddArgument(np::ArgumentParser& parser, const char* short_flag,     \
-                     const char* long_flag, v_tp, const char* name,          \
-                     np::ArgsOptions type = np::kNargsRequired,              \
-                     checker_ptr = nullptr,                                  \
+#define DECLARE_ADD_NAMED_ARG(v_tp, checker_ptr)                         \
+    void AddArgument(np::ArgumentParser& parser, const char* short_flag, \
+                     const char* long_flag, v_tp, const char* name,      \
+                     np::ArgsOptions type = np::kNargsRequired,          \
+                     checker_ptr = nullptr,                              \
                      const char* description = nullptr);
 
-#define DECLARE_ADD_POS_ARG(v_tp, checker_ptr) \
-    void AddArgument(np::ArgumentParser& parser, v_tp, const char* name,   \
-                     np::ArgsOptions type = np::kNargsRequired,            \
-                     checker_ptr = nullptr,                                \
+#define DECLARE_ADD_POS_ARG(v_tp, checker_ptr)                           \
+    void AddArgument(np::ArgumentParser& parser, v_tp, const char* name, \
+                     np::ArgsOptions type = np::kNargsRequired,          \
+                     checker_ptr = nullptr,                              \
                      const char* description = nullptr);
 
 namespace nargparse {
 
 namespace np = nargparse;
 
-const std::size_t kMaxArgLen = 128;
+const size_t kDefaultMaxArgLen = 128;
 
 enum class Types { kInt, kFloat, kChr, kConstChr, kUndefinedType };
 
@@ -69,7 +69,7 @@ struct PosArg {
 
 struct ArgumentParser {
     bool last_parsing_status = 0;
-    std::size_t MaxArgLen = 0; 
+    std::size_t max_arg_len = 0;
     char* name = nullptr;
     char* help = nullptr;
     std::size_t flags_num = 0, named_args_num = 0, pos_args_num = 0;
@@ -80,7 +80,7 @@ struct ArgumentParser {
 };
 
 np::ArgumentParser CreateParser(const char* help = "Default name",
-                                const std::size_t MaxArgLen = np::kMaxArgLen);
+                                std::size_t max_arg_len = kDefaultMaxArgLen);
 
 void FreeParser(np::ArgumentParser& parser);
 
@@ -101,10 +101,10 @@ void AddFlag(np::ArgumentParser& parser, const char* short_flag,
 
 DECLARE_ADD_NAMED_ARG(int* value, bool (*checker)(const int&))
 DECLARE_ADD_NAMED_ARG(float* value, bool (*checker)(const float&))
-DECLARE_ADD_NAMED_ARG(char (*value)[kMaxArgLen], bool (*checker)(const char* const&))
+DECLARE_ADD_NAMED_ARG(char (*value)[], bool (*checker)(const char* const&))
 
 DECLARE_ADD_POS_ARG(int* value, bool (*checker)(const int&))
 DECLARE_ADD_POS_ARG(float* value, bool (*checker)(const float&))
-DECLARE_ADD_POS_ARG(char (*value)[kMaxArgLen], bool (*checker)(const char* const&))
+DECLARE_ADD_POS_ARG(char (*value)[], bool (*checker)(const char* const&))
 
-} //namespace nargparse
+}  // namespace nargparse
