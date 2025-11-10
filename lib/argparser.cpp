@@ -441,7 +441,10 @@ bool Parse(ArgumentParser& parser, int argc, const char** argv) {
                  strcmp(parser.named_args[j].short_flag, argv[i]) == 0) ||
                 (parser.named_args[j].long_flag != nullptr &&
                  strcmp(parser.named_args[j].long_flag, argv[i]) == 0)) {
-                const char* arg_value = "";
+                const char* arg_value =
+                    parser.named_args[j].value_type == nargparse::Types::kChr
+                        ? ""
+                        : "0";
                 if (i < argc - 1) {
                     arg_value = argv[i + 1];
                 }
